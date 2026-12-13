@@ -1,8 +1,36 @@
-# reSID GUI
+# reSID-GUI
 
 > **LLM-generated software** — OpenAI Codex generated the Python GUI,
-> C++ bridge, and smoke test. The [reSID emulator](https://github.com/daglem/reSID)
+> browser app, C++ bridge, and tests. The [reSID emulator](https://github.com/daglem/reSID)
 > is an existing third-party project included as a Git submodule.
+
+## Browser version
+
+[Play reSID-GUI](https://tonigi.github.io/reSID-gui/). GitHub Actions builds and tests the synth on pushes to main and deploys the web directory to GitHub Pages.
+
+To build and serve locally from the repository root
+
+```sh
+git submodule update --init
+uv run --no-project build_sid.py
+python3 -m http.server 8765 --bind 127.0.0.1 --directory web
+```
+
+Open [localhost:8765](http://127.0.0.1:8765/) and click **Enable audio**.
+The synth runs entirely in an AudioWorklet. Remote hosting requires HTTPS
+and the server must serve `.wasm` as `application/wasm`.
+Each voice has its own piano and octave selector. Computer keys can target
+one voice, play polyphonically, or layer all enabled voices. In Registers, press Enter to
+commit a hex edit. Panic releases notes and clears overrides.
+
+To rebuild from source, initialize the submodule and run
+`uv run --no-project build_sid.py` (downloads a pinned Zig compiler).
+With Node.js and a native C++ compiler installed, run
+`uv run --no-project test_web.py` to compare audio against native reSID.
+
+## Desktop version
+
+The last Python-only release is tagged `python-v0.1.0`.
 
 A three-voice Python and Qt synthesizer using the checked-out reSID C++ emulator.
 Requires uv and a C++17 compiler (Xcode Command Line Tools on macOS, g++ on Linux).

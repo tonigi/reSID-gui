@@ -1,31 +1,6 @@
 import ctypes
-from pathlib import Path
-import subprocess
 
-ROOT = Path(__file__).resolve().parent
-
-
-def build():
-    src = ROOT / "reSID/src"
-    dest = ROOT / ".build"
-    dest.mkdir(exist_ok=True)
-    lib = dest / "sid.so"
-    sources = [ROOT / "bridge.cc", *sorted(src.glob("*.cc"))]
-    sources.remove(src / "version.cc")
-    template = src / "siddefs.h.in"
-    inputs = [*sources, *src.glob("*.h"), template, Path(__file__)]
-    if lib.exists() and all(p.stat().st_mtime < lib.stat().st_mtime for p in inputs):
-        return lib
-    config = template.read_text()
-    for key, value in dict(INLINING=1, INLINE="inline", BRANCH_HINTS=0,
-                           FPGA_CODE=0, CONSTEXPR="const", CONSTEVAL="",
-                           CONSTINIT="").items():
-        config = config.replace(f"@RESID_{key}@", str(value))
-    (dest / "siddefs.h").write_text(config.replace("@HAVE_BUILTIN_EXPECT@", "0"))
-    subprocess.run(["c++", "-std=c++17", "-O3", "-shared", "-fPIC",
-                    "-I", dest, "-I", src, *sources, "-o", lib], check=True)
-    return lib
-
+from build_sid import build
 
 _library = ctypes.CDLL(str(build()))
 read_register = _library.read_register

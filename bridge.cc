@@ -31,3 +31,15 @@ extern "C" int render(int model, const unsigned char* regs, short* out, int fram
     int cycles = frames * 21 + 32;
     return sid.clock(cycles, out, frames);
 }
+
+#ifdef __wasm__
+extern "C" unsigned char* registers() {
+    static unsigned char data[25];
+    return data;
+}
+
+extern "C" short* samples() {
+    static short buffer[2048];
+    return buffer;
+}
+#endif

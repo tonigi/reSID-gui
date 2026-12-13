@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>reSID-GUI • Web synthesizer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<main>
+<header>
+  <h1>re<span>SID</span>-GUI</h1>
+  <div class="tag">PAL 985248 Hz<br>WebAssembly</div>
+  <canvas width="540" height="100" aria-label="Audio waveform"></canvas>
+  <button id="power">Enable audio</button>
+</header>
+<div id="error" role="alert"></div>
+<nav>
+  <select id="model" aria-label="Chip"><option>MOS 6581</option><option>MOS 8580</option></select>
+  <label>Computer keys <select id="mode"><option>Polyphonic</option><option>Layer voices</option><option>Voice 1</option><option>Voice 2</option><option>Voice 3</option></select></label>
+  <button id="stop">Panic · reset overrides</button>
+  <button id="toggle">Registers</button>
+</nav>
+<section id="editor" hidden>
+  <p>Check a byte to override its value in hex. Control overrides include gate. <button id="clear">Clear overrides</button></p>
+  <div id="bytes"></div>
+</section>
+<section id="voices"></section>
+<section id="mix">
+<select id="filter" aria-label="Filter"><option>Low pass</option><option>Band pass</option><option>High pass</option></select>
+</section>
+<footer>Each piano plays its own voice. Use A W S E D F T G Y H U J K with the selected computer keyboard mode.
+<br><a href="https://www.giorginolab.it/">www.giorginolab.it</a> · LLM-generated interface and bridge by OpenAI Codex · <a href="https://github.com/daglem/reSID">reSID</a> · <a href="https://github.com/tonigi/reSID-gui">Source</a> · <a href="COPYING">GPL</a></footer>
+</main>
+<script type="module" src="app.js"></script>
+</html>

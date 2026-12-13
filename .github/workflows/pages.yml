@@ -18,11 +18,11 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v7
       - name: Compile reSID to WebAssembly
-        run: uv run --no-project build_sid.py
+        run: uv run --no-project python/build_sid.py
       - name: Compare WebAssembly and native audio
-        run: uv run --no-project test_web.py
+        run: uv run --no-project python/test_web.py
       - name: Embed the worklet and assets in the Pages document
-        run: uv run --no-project bundle_web.py
+        run: uv run --no-project python/bundle_web.py
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main'
         with:

@@ -12,7 +12,7 @@ To build and serve locally from the repository root
 
 ```sh
 git submodule update --init
-uv run --no-project build_sid.py
+uv run --no-project python/build_sid.py
 python3 -m http.server 8765 --bind 127.0.0.1 --directory web
 ```
 
@@ -32,14 +32,14 @@ of history, with low frequencies at the bottom and new samples on the right.
 Brighter colors indicate stronger components. The last spectrum remains
 visible after release. The header scope shows the final mix.
 
-To reproduce the Pages deployment, run `uv run --no-project bundle_web.py`
+To reproduce the Pages deployment, run `uv run --no-project python/bundle_web.py`
 after compiling WebAssembly. It writes `.build/pages/index.html` with the
 audio worklet, WebAssembly, display code, styles and license embedded.
 
 To rebuild from source, initialize the submodule and run
-`uv run --no-project build_sid.py` (downloads a pinned Zig compiler).
+`uv run --no-project python/build_sid.py` (downloads a pinned Zig compiler).
 With Node.js and a native C++ compiler installed, run
-`uv run --no-project test_web.py` to compare audio against native reSID.
+`uv run --no-project python/test_web.py` to compare audio against native reSID.
 
 ## Desktop version
 
@@ -50,7 +50,7 @@ Requires uv and a C++17 compiler (Xcode Command Line Tools on macOS, g++ on Linu
 
 ```sh
 git submodule update --init
-uv run main.py
+uv run --directory python main.py
 ```
 
 The first run installs PySide6 and builds the native library in .build.
@@ -65,7 +65,7 @@ Pulse width affects the Pulse waveform. Check Send to filter on each voice
 you want to process with the shared filter. The sliders show SID register
 values except for the pitch offset in semitones.
 
-Run the smoke test with `QT_QPA_PLATFORM=offscreen uv run test_synth.py`.
+Run the smoke test with `QT_QPA_PLATFORM=offscreen uv run --directory python test_synth.py`.
 
 ## Registers
 

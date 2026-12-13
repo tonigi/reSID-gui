@@ -1,5 +1,21 @@
 # reSID-playground
 
+When the [Commodore 64](https://en.wikipedia.org/wiki/Commodore_64) went on
+sale in 1982, it came with a programmable synthesizer on a single chip.
+Bob Yannes designed the [Sound Interface Device (SID)](https://en.wikipedia.org/wiki/MOS_Technology_6581)
+at MOS Technology. Each of its three voices had its own oscillator and volume
+envelope. All three shared an analog filter.
+
+A single chord could use up all three voices. To leave room for a bass line
+and a melody, game composers programmed one voice to cycle rapidly through
+the notes of a chord. The resulting rippling arpeggios became a hallmark
+of Commodore 64 game music.
+
+The SID found a second life in [chiptune](https://en.wikipedia.org/wiki/Chiptune)
+music. Musicians still compose for the original hardware, and emulators such
+as [reSID](https://github.com/daglem/reSID) let them write and play SID music
+on modern computers.
+
 > **LLM-generated software** — OpenAI Codex generated the Python GUI,
 > browser app, C++ bridge, and tests. The [reSID emulator](https://github.com/daglem/reSID)
 > is an existing third-party project included as a Git submodule.

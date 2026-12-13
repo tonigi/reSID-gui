@@ -1,4 +1,4 @@
-# reSID-GUI
+# reSID-playground
 
 > **LLM-generated software** — OpenAI Codex generated the Python GUI,
 > browser app, C++ bridge, and tests. The [reSID emulator](https://github.com/daglem/reSID)
@@ -6,7 +6,7 @@
 
 ## Browser version
 
-[Play reSID-GUI](https://tonigi.github.io/reSID-gui/). GitHub Actions builds and tests the synth on pushes to main and deploys the web directory to GitHub Pages.
+[Play reSID-playground](https://tonigi.github.io/reSID-playground/). GitHub Actions builds and tests the synth on pushes to main and deploys the web directory to GitHub Pages.
 
 To build and serve locally from the repository root
 

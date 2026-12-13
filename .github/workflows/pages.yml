@@ -1,4 +1,4 @@
-name: Build and deploy reSID-GUI
+name: Build and deploy reSID-playground
 on:
   push:
     branches: [main]

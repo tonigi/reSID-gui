@@ -33,7 +33,7 @@ wheels = [
 ]
 
 [[package]]
-name = "resid-gui"
+name = "resid-playground"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

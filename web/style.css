@@ -49,3 +49,4 @@ h1{white-space:nowrap}
 .monitor .legend{padding-top:6px;border-top:1px solid #375155}
 .monitor small{font-size:11px;color:#99b9ba}
 .monitor canvas:last-child{height:92px}
+@media(max-width:600px){header{display:grid;grid-template-columns:1fr auto}header canvas{grid-row:2;grid-column:1/-1;width:100%}h1{font-size:clamp(18px,5.8vw,30px)}#power{font-size:12px}}

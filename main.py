@@ -65,13 +65,13 @@ class Voice(QGroupBox):
 class Synth(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("reSID • Synthesizer")
+        self.setWindowTitle("reSID-playground • Synthesizer")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(22, 20, 22, 20)
         layout.setSpacing(16)
         header = QHBoxLayout()
         layout.addLayout(header)
-        header.addWidget(QLabel("<h2>reSID &nbsp; / &nbsp; PAL</h2>"))
+        header.addWidget(QLabel("<h2>reSID-playground &nbsp; / &nbsp; PAL</h2>"))
         header.addStretch()
         self.status = QLabel()
         header.addWidget(self.status)

@@ -25,7 +25,7 @@ FILTER = [
 class Registers(QDialog):
     def __init__(self, synth):
         super().__init__(synth)
-        self.setWindowTitle("reSID • Registers")
+        self.setWindowTitle("reSID-playground • Registers")
         grid = QGridLayout(self)
         grid.addWidget(QLabel("Check a register to override the synth. Values are hexadecimal. "
                               "Hover for bit assignments."), 0, 0, 1, 3)

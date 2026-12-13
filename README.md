@@ -1,5 +1,9 @@
 # reSID GUI
 
+> **LLM-generated software** — OpenAI Codex generated the Python GUI,
+> C++ bridge, and smoke test. The [reSID emulator](https://github.com/daglem/reSID)
+> is an existing third-party project included as a Git submodule.
+
 A three-voice Python and Qt synthesizer using the checked-out reSID C++ emulator.
 Requires uv and a C++17 compiler (Xcode Command Line Tools on macOS, g++ on Linux).
 

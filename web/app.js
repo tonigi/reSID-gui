@@ -1,3 +1,4 @@
+import {VoiceDisplay} from './display.js';
 const $ = id => document.getElementById(id);
 const letters = 'AWSEDFTGYHUJK';
 const hex = n => n.toString(16).toUpperCase().padStart(2, '0');
@@ -35,9 +36,10 @@ const voices = [1,2,3].map(i => {
   octave.ariaLabel = 'Voice '+i+' octave';
   for (let n=1;n<=6;n++) add(octave,'option','Octave '+n);
   octave.selectedIndex = 3;
+  const display = new VoiceDisplay(panel,i);
   const piano = add(panel,'section','','keys');
   piano.ariaLabel = 'Voice '+i+' piano';
-  return {enabled, wave, pitch, width, adsr, route, octave, piano, buttons:[], note:60, key:null};
+  return {enabled, wave, pitch, width, adsr, route, octave, display, piano, buttons:[], note:60, key:null, strikes:0};
 });
 const cutoff = slider($('mix'),'Cutoff',2047,1200);
 const resonance = slider($('mix'),'Resonance',15,3);
@@ -106,7 +108,7 @@ function update() {
     else field.value = hex(regs[i]);
   });
   $('toggle').textContent = 'Registers'+(overrides.size?' ('+overrides.size+')':'');
-  node?.port.postMessage({regs, model:$('model').selectedIndex});
+  node?.port.postMessage({regs, model:$('model').selectedIndex, keys:voices.map(v=>v.strikes)});
 }
 document.oninput = e => { if (e.target.type!=='text') update(); };
 const canvas = document.querySelector('canvas'), pen = canvas.getContext('2d');
@@ -137,6 +139,7 @@ async function start() {
     if (data.error) return showError(data.error);
     data.values.forEach((v,i)=>reads[i].value=hex(v));
     plot(data.samples);
+    voices.forEach((v,i)=>v.display.push(data.block.subarray(i*1024,(i+1)*1024),data.starts[i]));
   };
   node.onprocessorerror = ()=>showError('Audio processor failed. Reload to restart.');
   update();
@@ -200,6 +203,7 @@ voices.forEach(voice=>{
       if (e.button !== 0 || !voice.enabled.checked) return;
       button.setPointerCapture(e.pointerId);
       enable();
+      voice.strikes++;
       setKey(voice,e.pointerId,i);
       update();
     };
@@ -226,7 +230,10 @@ document.onkeydown = e=>{
   let targets = voices.filter(v=>v.enabled.checked);
   if (mode===0) targets = targets.filter(v=>v.key===null).slice(0,1);
   if (mode>=2) targets = targets.filter(v=>v===voices[mode-2]);
-  for (const voice of targets) setKey(voice,e.code,i);
+  for (const voice of targets) {
+    voice.strikes++;
+    setKey(voice,e.code,i);
+  }
   update();
 };
 document.onkeyup = e=>{

@@ -1,8 +1,23 @@
 #include "sid.h"
 using namespace reSID;
 
-static SID& chip() {
-    static SID sid;
+#ifdef __wasm__
+static float taps[3][2048];
+extern "C" float* voice_samples() { return taps[0]; }
+
+class Instrument : public SID {
+public:
+    void capture(int frame) {
+        for (int i = 0; i < 3; ++i)
+            taps[i][frame] = voice[i].output() / 524288.0f;
+    }
+};
+#else
+using Instrument = SID;
+#endif
+
+static Instrument& chip() {
+    static Instrument sid;
     return sid;
 }
 
@@ -11,7 +26,7 @@ extern "C" int read_register(int address) {
 }
 
 extern "C" int render(int model, const unsigned char* regs, short* out, int frames) {
-    SID& sid = chip();
+    Instrument& sid = chip();
     static int current = -1;
     static int previous[25];
     if (model != current) {
@@ -29,7 +44,17 @@ extern "C" int render(int model, const unsigned char* regs, short* out, int fram
         previous[i] = regs[i];
     }
     int cycles = frames * 21 + 32;
+#ifdef __wasm__
+    if (frames > 2048) return -1;
+    // Sample the three envelope-scaled oscillator outputs before the filter.
+    for (int i = 0; i < frames; ++i) {
+        if (sid.clock(cycles, out + i, 1) != 1) return -1;
+        sid.capture(i);
+    }
+    return frames;
+#else
     return sid.clock(cycles, out, frames);
+#endif
 }
 
 #ifdef __wasm__

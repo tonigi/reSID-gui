@@ -42,3 +42,10 @@ a{color:inherit}
 .routing select{padding:5px}
 h1{white-space:nowrap}
 @media(max-width:600px){h1{font-size:clamp(23px,7vw,32px);letter-spacing:-1px}}
+.monitor{margin-top:12px;background:#13242a;color:#c5ded9;padding:8px 10px 10px;border-radius:7px}
+.monitor label,.monitor .legend{display:flex;align-items:center;justify-content:space-between;font:12px monospace}
+.monitor select{background:#243d42;border:0;padding:2px 6px;font:12px monospace}
+.monitor canvas{display:block;width:100%;height:72px;margin-top:5px}
+.monitor .legend{padding-top:6px;border-top:1px solid #375155}
+.monitor small{font-size:11px;color:#99b9ba}
+.monitor canvas:last-child{height:92px}

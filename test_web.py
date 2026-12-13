@@ -27,6 +27,13 @@ for (const model of [0,1]) {
     bytes[24] = 15;
     for (let i=0; i<80; i++) {
       if (sid.render(model,regs,out,128)!==128) throw Error('short render');
+      if (gate && i===79) {
+        const tap = new Float32Array(sid.memory.buffer,sid.voice_samples(),3*2048);
+        if (!tap.subarray(0,128).some(x=>Math.abs(x)>0.1)) throw Error("missing voice");
+        for (const offset of [2048,4096]) {
+          if (tap.subarray(offset,offset+128).some(x=>x!==0)) throw Error("voice leakage");
+        }
+      }
       process.stdout.write(Buffer.from(new Uint8Array(sid.memory.buffer,out,256)));
     }
   }

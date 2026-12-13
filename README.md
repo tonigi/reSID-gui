@@ -23,6 +23,15 @@ Each voice has its own piano and octave selector. Computer keys can target
 one voice, play polyphonically, or layer all enabled voices. In Registers, press Enter to
 commit a hex edit. Panic releases notes and clears overrides.
 
+Each voice has a scope and a scrolling spectrogram above its piano. Both
+capture the oscillator after its envelope and before the shared filter.
+A key press or rising gate restarts the display. The scope follows rising
+zero crossings after the first trace. Select a 5–200 ms window to inspect
+individual cycles or the envelope. The spectrogram shows about four seconds
+of history, with low frequencies at the bottom and new samples on the right.
+Brighter colors indicate stronger components. The last spectrum remains
+visible after release. The header scope shows the final mix.
+
 To rebuild from source, initialize the submodule and run
 `uv run --no-project build_sid.py` (downloads a pinned Zig compiler).
 With Node.js and a native C++ compiler installed, run

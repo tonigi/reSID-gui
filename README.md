@@ -6,7 +6,7 @@
 
 ## Browser version
 
-[Play reSID-playground](https://tonigi.github.io/reSID-playground/). GitHub Actions builds and tests the synth on pushes to main and deploys the web directory to GitHub Pages.
+[Play reSID-playground](https://tonigi.github.io/reSID-playground/). GitHub Actions builds and tests the synth on pushes to main and deploys a self-contained HTML file to GitHub Pages.
 
 To build and serve locally from the repository root
 
@@ -31,6 +31,10 @@ individual cycles or the envelope. The spectrogram shows about four seconds
 of history, with low frequencies at the bottom and new samples on the right.
 Brighter colors indicate stronger components. The last spectrum remains
 visible after release. The header scope shows the final mix.
+
+To reproduce the Pages deployment, run `uv run --no-project bundle_web.py`
+after compiling WebAssembly. It writes `.build/pages/index.html` with the
+audio worklet, WebAssembly, display code, styles and license embedded.
 
 To rebuild from source, initialize the submodule and run
 `uv run --no-project build_sid.py` (downloads a pinned Zig compiler).

@@ -10,6 +10,7 @@ class SidProcessor extends AudioWorkletProcessor {
     this.sid = sid;
     this.regs = sid.registers();
     this.out = sid.samples();
+    this.input = sid.input_samples();
     this.model = 0;
     this.taps = sid.voice_samples();
     this.block = new Float32Array(4*1024);
@@ -33,7 +34,13 @@ class SidProcessor extends AudioWorkletProcessor {
     const channel = outputs[0][0];
     const sid = this.sid;
     const n = channel.length;
-    if (n>2048 || sid.render(this.model,this.regs,this.out,n)!==n) {
+    const source = inputs[0]?.[0];
+    if (source) {
+      const input = new Int16Array(sid.memory.buffer,this.input,n);
+      for (let i=0;i<n;i++)
+        input[i] = Math.max(-32768,Math.min(32767,source[i]*32768));
+    }
+    if (n>2048 || sid.render(this.model,this.regs,this.out,n,source ? 1 : 0)!==n) {
       this.port.postMessage({error:'reSID rendering failed'});
       return false;
     }

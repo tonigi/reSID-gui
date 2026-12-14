@@ -24,6 +24,16 @@
   <div id="bytes"></div>
 </section>
 <section id="voices"></section>
+<section id="external">
+  <strong>External input</strong>
+  <button id="record" title="Record the microphone locally. Stop to prepare the clip for playback.">Record</button>
+  <button id="load" title="Replace the clip with a local WAV file.">Load WAV</button>
+  <input hidden type="file" id="wav" accept=".wav,audio/wav">
+  <button id="play" disabled title="Play or stop the clip through the SID’s external input.">Play</button>
+  <label title="Repeat the clip continuously."><input type="checkbox" id="loop"> Loop</label>
+  <label title="Process the clip through the shared SID filter. Uncheck to mix it directly."><input type="checkbox" id="extRoute"> Send to filter</label>
+  <small id="clip" role="status">No clip · Recordings stay in this tab</small>
+</section>
 <section id="mix">
   <div id="filter" role="group" aria-label="Filter outputs and voice 3 mute">
     <strong>Filter</strong>
@@ -35,7 +45,7 @@
 </section>
 <section id="output"><strong>Final output</strong></section>
 <footer>Each piano plays its own voice. Use A W S E D F T G Y H U J K with the selected computer keyboard mode. Hold Shift to sustain notes until you release Shift.
-<br><a href="https://www.giorginolab.it/">www.giorginolab.it</a> · LLM-generated interface and bridge by OpenAI Codex · <a href="https://github.com/daglem/reSID">reSID</a> · <a href="https://github.com/tonigi/reSID-playground">Source</a> · <a href="COPYING">GPL</a></footer>
+<br><a href="https://www.giorginolab.it/">www.giorginolab.it</a> · LLM-generated interface and bridge by OpenAI Codex · <a href="https://en.wikipedia.org/wiki/MOS_Technology_6581">SID</a> · <a href="https://github.com/daglem/reSID">reSID</a> · <a href="https://github.com/tonigi/reSID-playground">Source</a> · <a href="COPYING">GPL</a></footer>
 </main>
 <script type="module" src="app.js"></script>
 </html>

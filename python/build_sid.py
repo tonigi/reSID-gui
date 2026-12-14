@@ -28,7 +28,7 @@ def build(web=False):
                     "-fno-exceptions", "-fno-threadsafe-statics",
                     "-Wl,--export=render", "-Wl,--export=read_register",
                     "-Wl,--export=registers", "-Wl,--export=samples",
-                    "-Wl,--export=voice_samples"]
+                    "-Wl,--export=voice_samples", "-Wl,--export=input_samples"]
     subprocess.run([*compiler, "-std=c++17", "-O3",
                     "-I", dest, "-I", src, *sources, "-o", lib], check=True)
     return lib

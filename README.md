@@ -49,6 +49,13 @@ Enable **Send to filter** on a voice, then mix low-pass (LP), band-pass
 silences routed voices. **Mute dry Voice 3** silences Voice 3 only when
 it bypasses the filter, so it can still modulate Voice 1.
 
+Under **External input**, use **Load WAV** or choose **Record**, allow
+microphone access, then choose **Stop recording**. The tab keeps one clip
+in memory until you replace it or reload. Nothing is uploaded. **Play**
+feeds the clip into the SID’s mono EXT IN at the selected gain. Turn on
+**Loop** and **Send to filter** to sweep the cutoff over a repeating clip.
+The microphone is never monitored live. Panic stops playback or recording.
+
 Each voice has a scope and a scrolling spectrogram above its piano. Both
 capture the oscillator after its envelope and before the shared filter.
 A key press or rising gate restarts the display. The scope follows rising
@@ -108,4 +115,4 @@ the gate bit, so releasing a key may leave a note sounding.
 
 The four read-only values ($D419–$D41C) come from reSID and refresh every
 50 ms while the editor is open. POTX and POTY have no attached paddles.
-The external audio input is unconnected.
+External audio input is available only in the web version.

@@ -62,3 +62,8 @@ h1{white-space:nowrap}
 #output .legend{border:0;padding:0}
 #output canvas{grid-row:2;height:110px}
 @media(max-width:600px){#output .monitor{display:block}#output .legend{padding-top:8px}}
+#external{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:12px 18px;background:#faf9f4;margin-bottom:2px;font-size:14px}
+#external .row{flex:1 1 190px;margin:0}
+#external small{order:1;flex-basis:100%;color:#546365;overflow-wrap:anywhere}
+#external button:disabled{opacity:.5;cursor:default}
+#external button.on{background:#ff683b;border-color:#ff683b}

@@ -20,6 +20,7 @@ const hints = {
   Cutoff: 'Set the filter frequency for routed voices. Higher values raise it. The frequency depends on the chip.',
   Resonance: 'Emphasize frequencies near the cutoff. Higher values give a sharper peak.',
   Volume: 'Set the final level of all voices, including those that bypass the filter.',
+  'Gain %': 'Scale the clip before it enters the SID. 100% is unity gain. High levels can clip.',
 };
 
 $('power').title = 'Start or suspend audio. Playing a note also starts audio.';
@@ -151,7 +152,7 @@ $('clear').onclick = clearOverrides;
 let node, context, starting;
 function update() {
   const regs = [];
-  let routes = 0;
+  let routes = $('extRoute').checked ? 8 : 0;
   voices.forEach((v,i)=>{
     const hz = 440 * 2 ** ((v.note + v.pitch() - 69)/12);
     const freq = Math.min(65535,Math.round(hz * 2**24 / 985248));
@@ -195,7 +196,9 @@ async function start() {
     WebAssembly.compileStreaming(fetch('sid.wasm')),
     context.audioWorklet.addModule('processor.js')
   ]);
-  node = new AudioWorkletNode(context,'resid',{processorOptions:module,outputChannelCount:[1]});
+  node = new AudioWorkletNode(context,'resid',{
+    processorOptions:module,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit'
+  });
   node.port.onmessage = ({data})=>{
     if (data.error) return showError(data.error);
     data.values.forEach((v,i)=>reads[i].value=hex(v));
@@ -213,9 +216,11 @@ async function start() {
 function showError(message) { $('error').textContent=message; }
 function enable() {
   if (!starting) starting = start().catch(e=>showError(e.message)).finally(()=>starting=null);
+  return starting;
 }
 $('power').onclick = ()=>{
   if (context?.state==='running' && node) {
+    stopExternal();
     silence();
     context.suspend();
     $('power').textContent='Enable audio';
@@ -234,7 +239,7 @@ function silence() {
   update();
 }
 $('mode').onchange = silence;
-$('stop').onclick = ()=>{ silence(); clearOverrides(); };
+$('stop').onclick = ()=>{ stopExternal(); silence(); clearOverrides(); };
 window.onblur = ()=>{
   shiftKeys.clear();
   silence();
@@ -328,3 +333,105 @@ document.onkeyup = e=>{
   if (voices.some(v=>v.key===e.code)) release(e.code);
 };
 update();
+
+// Keep one decoded clip in memory. Only playback connects to EXT IN.
+const record = $('record'), play = $('play'), load = $('load'), status = $('clip');
+const gain = slider($('external'),'Gain %',200,100);
+let clip, player, recorder, pending = false;
+function controls() {
+  record.disabled = pending;
+  record.textContent = recorder ? 'Stop recording' : 'Record';
+  record.classList.toggle('on',!!recorder);
+  load.disabled = pending || !!recorder;
+  play.disabled = pending || !!recorder || !clip;
+  play.textContent = player ? 'Stop' : 'Play';
+}
+function stopPlayback() {
+  if (!player) return;
+  player.source.onended = null;
+  player.source.stop();
+  player.level.disconnect();
+  player = null;
+  controls();
+}
+function stopExternal() {
+  stopPlayback();
+  if (recorder?.state==='recording') {
+    recorder.stop();
+    recorder.stream.getTracks().forEach(track=>track.stop());
+    pending = true;
+    controls();
+  }
+}
+async function decode(blob,name) {
+  pending = true;
+  controls();
+  status.textContent = 'Decoding…';
+  try {
+    context ??= new AudioContext({sampleRate:48000, latencyHint:'interactive'});
+    clip = await context.decodeAudioData(await blob.arrayBuffer());
+    status.textContent = name+' · '+clip.duration.toFixed(2)+' s';
+  } catch {
+    status.textContent = 'Could not decode audio.'+(clip ? ' Previous clip kept.' : '');
+  } finally {
+    pending = false;
+    controls();
+  }
+}
+load.onclick = ()=>$('wav').click();
+$('wav').onchange = e=>{
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = '';
+  stopPlayback();
+  decode(file,file.name);
+};
+record.onclick = async ()=>{
+  if (recorder) return stopExternal();
+  stopPlayback();
+  pending = true;
+  controls();
+  status.textContent = 'Waiting for microphone permission…';
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const chunks = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = e=>chunks.push(e.data);
+    recorder.onstop = ()=>{
+      stream.getTracks().forEach(track=>track.stop());
+      recorder = null;
+      decode(new Blob(chunks,{type:chunks[0]?.type}),'Recording');
+    };
+    recorder.start();
+    status.textContent = 'Recording microphone · Stop recording to listen';
+  } catch (error) {
+    stream?.getTracks().forEach(track=>track.stop());
+    recorder = null;
+    status.textContent = 'Microphone unavailable. Check permission and use HTTPS or localhost. '+error.message;
+  } finally {
+    pending = false;
+    controls();
+  }
+};
+play.onclick = async ()=>{
+  if (player) return stopPlayback();
+  pending = true;
+  controls();
+  await enable();
+  pending = false;
+  if (node) {
+    const source = context.createBufferSource(), level = context.createGain();
+    source.buffer = clip;
+    source.loop = $('loop').checked;
+    level.gain.value = gain()/100;
+    source.connect(level).connect(node);
+    player = {source,level};
+    source.onended = stopPlayback;
+    source.start();
+  }
+  controls();
+};
+$('loop').onchange = ()=>{ if (player) player.source.loop = $('loop').checked; };
+$('external').oninput = ()=>{ if (player) player.level.gain.value = gain()/100; };
+window.addEventListener('pagehide',stopExternal);

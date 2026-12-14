@@ -26,7 +26,7 @@ for (const model of [0,1]) {
     bytes.set([69,29,0,8,32+gate,38,165]);
     bytes[24] = 15;
     for (let i=0; i<80; i++) {
-      if (sid.render(model,regs,out,128)!==128) throw Error('short render');
+      if (sid.render(model,regs,out,128,0)!==128) throw Error('short render');
       if (gate && i===79) {
         const tap = new Float32Array(sid.memory.buffer,sid.voice_samples(),3*2048);
         if (!tap.subarray(0,128).some(x=>Math.abs(x)>0.1)) throw Error("missing voice");
@@ -37,6 +37,27 @@ for (const model of [0,1]) {
       process.stdout.write(Buffer.from(new Uint8Array(sid.memory.buffer,out,256)));
     }
   }
+}
+// Exercise the actual worklet, including the first render's memory growth.
+global.AudioWorkletProcessor = class { port = {postMessage() {}} };
+global.registerProcessor = (_,Processor)=>global.Processor=Processor;
+require('./web/processor.js');
+const processor = new Processor({processorOptions:wasm});
+const tone = Float32Array.from({length: 480}, (_,i)=>0.5*Math.sin(i*Math.PI/24));
+const channel = new Float32Array(tone.length);
+for (const model of [0,1]) {
+  function amplitude(route, mode) {
+    const regs = Array(25).fill(0);
+    regs[22] = 220;
+    regs[23] = route;
+    regs[24] = mode | 15;
+    processor.port.onmessage({data:{model,regs,keys:[0,0,0]}});
+    for (let i=0;i<20;i++) processor.process([[tone]],[[channel]]);
+    return Math.max(...channel)-Math.min(...channel);
+  }
+  if (amplitude(0,0)<0.05) throw Error('missing dry input');
+  if (amplitude(8,0)>0.01) throw Error('external audio bypassed filter');
+  if (amplitude(8,16)<0.05) throw Error('missing low-pass input');
 }
 """], cwd=ROOT)
     assert expected == actual

@@ -10,8 +10,29 @@ const add = (parent, tag, html='', cls='') => {
   return el;
 };
 
+const hints = {
+  Semitones: 'Transpose this voice by up to two octaves. 12 semitones equal one octave.',
+  'Pulse width': 'Pulse only. 2048 gives a square wave. Move toward either end for a thinner pulse.',
+  Attack: 'Time to rise to full level after pressing a key. Higher values take longer.',
+  Decay: 'Time to fall from the peak to the sustain level. Higher values take longer.',
+  Sustain: 'Level held after decay while the key stays down. 0 is silent and 15 is full level.',
+  Release: 'Time to fade after you lift the key. Higher values give a longer tail.',
+  Cutoff: 'Set the filter frequency for routed voices. Higher values raise it. The frequency depends on the chip.',
+  Resonance: 'Emphasize frequencies near the cutoff. Higher values give a sharper peak.',
+  Volume: 'Set the final level of all voices, including those that bypass the filter.',
+};
+
+$('power').title = 'Start or suspend audio. Playing a note also starts audio.';
+$('model').title = 'Choose the emulated SID chip. The 6581 and 8580 have different filter responses.';
+$('mode').parentElement.title = 'Polyphonic assigns each note to a free enabled voice. Layer plays all enabled voices together. Choose a voice to play it alone.';
+$('stop').title = 'Release all keys and clear all register overrides.';
+$('toggle').title = 'Show or hide the SID register values and hexadecimal overrides.';
+$('clear').title = 'Return every overridden byte to the synth controls.';
+$('filter').title = 'Low pass keeps frequencies below cutoff, band pass keeps those near it, and high pass keeps those above it. Enable Send to filter on a voice first.';
+
 function slider(panel, name, max, initial, min=0) {
   const row = add(panel, 'label', name, 'row');
+  row.title = hints[name];
   const input = add(row, 'input');
   Object.assign(input, {type:'range', min, max, value:initial});
   const display = add(row, 'output', initial);
@@ -23,28 +44,63 @@ const voices = [1,2,3].map(i => {
   const panel = add($('voices'), 'article');
   const top = add(panel, 'div', '<label><input type="checkbox" checked> Voice 0'+i+'</label>');
   const enabled = top.querySelector('input');
+  enabled.parentElement.title = 'Enable this voice for the piano and computer keyboard. Unchecking releases its note.';
   const wave = add(top, 'select');
   wave.ariaLabel = 'Voice '+i+' waveform';
   for (const w of ['Triangle','Saw','Pulse','Noise']) add(wave,'option',w);
+  wave.title = 'Choose a smooth triangle, bright saw, adjustable pulse or unpitched noise.';
   wave.selectedIndex = 1;
+  const source = 'Voice '+(i===1 ? 3 : i-1);
+  const modulation = add(panel,'div','','modulation');
+  add(modulation,'small','From '+source);
+  const ring = add(modulation,'label','<input type="checkbox"> Ring Mod').firstChild;
+  const sync = add(modulation,'label','<input type="checkbox"> Sync').firstChild;
+  ring.parentElement.title = source+' modulates this voice’s triangle wave. Change the source pitch to vary the metallic tone.';
+  sync.parentElement.title = source+' resets this oscillator’s phase. Sweep this voice’s semitones while holding a note to hear hard sync.';
+  const hint = add(panel,'small','Select Triangle on this voice to hear Ring Mod.','ring-hint');
+  ring.onchange = wave.onchange = () => {
+    hint.hidden = !ring.checked || wave.selectedIndex===0;
+  };
+  hint.hidden = true;
   const pitch = slider(panel,'Semitones',24,0,-24);
   const width = slider(panel,'Pulse width',4095,2048);
   const adsr = ['Attack','Decay','Sustain','Release'].map((n,j)=>slider(panel,n,15,[2,6,10,5][j]));
   const routing = add(panel,"div","","routing");
   const route = add(routing,'label','<input type="checkbox"> Send to filter').firstChild;
+  route.parentElement.title = 'Send this voice through the shared filter. Uncheck to mix it directly into the final output.';
   const octave = add(routing,'select');
   octave.ariaLabel = 'Voice '+i+' octave';
   for (let n=1;n<=6;n++) add(octave,'option','Octave '+n);
+  octave.title = 'Set the starting C for this voice on both keyboards, before semitone transposition.';
   octave.selectedIndex = 3;
-  const display = new VoiceDisplay(panel,i);
+  const display = new VoiceDisplay(panel,'Voice '+i);
   const piano = add(panel,'section','','keys');
   piano.ariaLabel = 'Voice '+i+' piano';
-  return {enabled, wave, pitch, width, adsr, route, octave, display, piano, buttons:[], note:60, key:null, strikes:0};
+  return {enabled, wave, ring, sync, pitch, width, adsr, route, octave, display, piano, buttons:[], note:60, key:null, strikes:0};
 });
 const cutoff = slider($('mix'),'Cutoff',2047,1200);
 const resonance = slider($('mix'),'Resonance',15,3);
 const volume = slider($('mix'),'Volume',15,10);
 
+const outputDisplay = new VoiceDisplay($('output'),'Final output');
+$('output').title = 'Audio sent to the speakers after filtering, mixing and volume, including voices that bypass the filter.';
+const registerHints = {
+  'Freq lo': 'Low 8 bits of the 16-bit oscillator frequency.',
+  'Freq hi': 'High 8 bits of the 16-bit oscillator frequency.',
+  'Pulse lo': 'Low 8 bits of the 12-bit pulse width.',
+  'Pulse hi': 'Bits 0–3 set the upper 4 bits of pulse width.',
+  Control: 'Bits 7–0 select noise, pulse, saw, triangle, test, ring modulation, sync and gate. Set gate to 1 to start the envelope.',
+  'Atk/Dec': 'First hex digit sets attack, second sets decay.',
+  'Sus/Rel': 'First hex digit sets sustain, second sets release.',
+  'Cut lo': 'Bits 0–2 set the lowest 3 bits of filter cutoff.',
+  'Cut hi': 'Upper 8 bits of filter cutoff.',
+  'Res/route': 'First digit sets resonance. In the second, add 1, 2, 4 or 8 to filter voices 1, 2, 3 or external input.',
+  'Mode/vol': 'First digit combines low pass (1), band pass (2), high pass (4) and mute dry voice 3 (8). Second sets volume.',
+  POTX: 'Read-only X paddle input.',
+  POTY: 'Read-only Y paddle input.',
+  OSC3: 'Read-only upper 8 bits of the voice 3 oscillator output.',
+  ENV3: 'Read-only current envelope level of voice 3.',
+};
 const overrides = new Map(), fields = [], reads = [];
 for (let i=0; i<4; i++) {
   const group = add($('bytes'),'article');
@@ -53,7 +109,9 @@ for (let i=0; i<4; i++) {
   names.forEach((name,j)=>{
     const addr = i*7+j;
     const label = add(group,'label');
+    label.title = registerHints[name];
     if (addr<25) {
+      label.title += ' Check to override with a hex byte (00–FF). Uncheck to resume automatic updates.';
       const check = add(label,'input');
       check.type = 'checkbox';
       label.append('$'+hex(0xd400+addr)+' '+name);
@@ -98,8 +156,9 @@ function update() {
     const hz = 440 * 2 ** ((v.note + v.pitch() - 69)/12);
     const freq = Math.min(65535,Math.round(hz * 2**24 / 985248));
     const [a,d,s,r] = v.adsr.map(get=>get());
-    regs.push(freq&255,freq>>8,v.width()&255,v.width()>>8,
-      (16<<v.wave.selectedIndex) | Number(v.key!==null && v.enabled.checked),a*16+d,s*16+r);
+    const control = (16<<v.wave.selectedIndex) | (v.ring.checked ? 4 : 0)
+      | (v.sync.checked ? 2 : 0) | Number(v.key!==null && v.enabled.checked);
+    regs.push(freq&255,freq>>8,v.width()&255,v.width()>>8,control,a*16+d,s*16+r);
     if (v.route.checked) routes |= 1<<i;
   });
   regs.push(cutoff()&7, cutoff()>>3, resonance()*16+routes, (16<<$('filter').selectedIndex)+volume());
@@ -138,7 +197,9 @@ async function start() {
   node.port.onmessage = ({data})=>{
     if (data.error) return showError(data.error);
     data.values.forEach((v,i)=>reads[i].value=hex(v));
-    plot(data.samples);
+    const mix = data.block.subarray(3072);
+    plot(mix.subarray(-128));
+    outputDisplay.push(mix,-1);
     voices.forEach((v,i)=>v.display.push(data.block.subarray(i*1024,(i+1)*1024),data.starts[i]));
   };
   node.onprocessorerror = ()=>showError('Audio processor failed. Reload to restart.');
@@ -165,16 +226,20 @@ $('power').onclick = ()=>{
     }
   }
 };
+const shiftKeys = new Set();
 function silence() {
-  voices.forEach(v=>v.key=null);
-  document.querySelectorAll('.active').forEach(el=>el.classList.remove('active'));
+  voices.forEach(v=>setKey(v,null));
   update();
 }
 $('mode').onchange = silence;
 $('stop').onclick = ()=>{ silence(); clearOverrides(); };
-window.onblur = silence;
+window.onblur = ()=>{
+  shiftKeys.clear();
+  silence();
+};
 
 function setKey(voice, key, index) {
+  voice.sustained = false;
   voice.key = key;
   if (key !== null) {
     voice.index = index;
@@ -185,7 +250,9 @@ function setKey(voice, key, index) {
 
 function release(key) {
   for (const voice of voices) {
-    if (voice.key === key) setKey(voice,null);
+    if (voice.key !== key) continue;
+    if (shiftKeys.size) voice.sustained = true;
+    else setKey(voice,null);
   }
   update();
 }
@@ -215,12 +282,16 @@ voices.forEach(voice=>{
     update();
   };
   voice.octave.onchange = ()=>{
-    if (voice.key !== null) setKey(voice,voice.key,voice.index);
+    if (voice.key !== null) voice.note = 24 + 12 * voice.octave.selectedIndex + voice.index;
     update();
   };
 });
 
 document.onkeydown = e=>{
+  if (e.key==='Shift') {
+    shiftKeys.add(e.code);
+    return;
+  }
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.type==='text') return;
   const i = letters.indexOf(e.key.toUpperCase());
   if (i<0) return;
@@ -228,7 +299,12 @@ document.onkeydown = e=>{
   enable();
   const mode = $('mode').selectedIndex;
   let targets = voices.filter(v=>v.enabled.checked);
-  if (mode===0) targets = targets.filter(v=>v.key===null).slice(0,1);
+  if (mode===0) {
+    const target = targets.find(v=>v.key===e.code)
+      ?? targets.find(v=>v.key===null)
+      ?? targets.find(v=>v.sustained);
+    targets = target ? [target] : [];
+  }
   if (mode>=2) targets = targets.filter(v=>v===voices[mode-2]);
   for (const voice of targets) {
     voice.strikes++;
@@ -237,6 +313,16 @@ document.onkeydown = e=>{
   update();
 };
 document.onkeyup = e=>{
+  if (e.key==='Shift') {
+    shiftKeys.delete(e.code);
+    if (!shiftKeys.size) {
+      for (const voice of voices) {
+        if (voice.sustained) setKey(voice,null);
+      }
+      update();
+    }
+    return;
+  }
   if (voices.some(v=>v.key===e.code)) release(e.code);
 };
 update();

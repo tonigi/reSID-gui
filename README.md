@@ -35,9 +35,14 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory web
 Open [localhost:8765](http://127.0.0.1:8765/) and click **Enable audio**.
 The synth runs entirely in an AudioWorklet. Remote hosting requires HTTPS
 and the server must serve `.wasm` as `application/wasm`.
-Each voice has its own piano and octave selector. Computer keys can target
-one voice, play polyphonically, or layer all enabled voices. In Registers, press Enter to
+Each voice has its own piano and octave selector. Computer keys default to Voice 1, even when notes overlap. You can target
+another voice, play polyphonically, or layer all enabled voices. Hold Shift to sustain notes played on the computer keyboard or the on-screen pianos. Release Shift to let go of sustained notes. In Registers, press Enter to
 commit a hex edit. Panic releases notes and clears overrides.
+
+Each voice has Ring Mod and hard Sync controls. Voice 3 drives voice 1,
+voice 1 drives voice 2, and voice 2 drives voice 3. For Ring Mod, select
+Triangle on the receiving voice and adjust the source voice’s semitones.
+For Sync, hold a note and sweep the receiving voice’s semitones.
 
 Each voice has a scope and a scrolling spectrogram above its piano. Both
 capture the oscillator after its envelope and before the shared filter.
@@ -46,7 +51,10 @@ zero crossings after the first trace. Select a 5–200 ms window to inspect
 individual cycles or the envelope. The spectrogram shows about four seconds
 of history, with low frequencies at the bottom and new samples on the right.
 Brighter colors indicate stronger components. The last spectrum remains
-visible after release. The header scope shows the final mix.
+visible after release. The header scope shows the final mix. Below the mixer,
+the final output scope and spectrogram track the audio sent to the speakers,
+including voices that bypass the filter. Hover over a setting or register
+to see its tooltip.
 
 To reproduce the Pages deployment, run `uv run --no-project python/bundle_web.py`
 after compiling WebAssembly. It writes `.build/pages/index.html` with the

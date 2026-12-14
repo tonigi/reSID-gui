@@ -40,6 +40,10 @@ a{color:inherit}
 #voices article{min-width:0}
 #voices .routing{margin:12px 0 0;font-weight:400;font-size:14px}
 .routing select{padding:5px}
+.modulation{font-size:14px;font-weight:400;gap:4px;flex-wrap:wrap}
+.modulation label{white-space:nowrap}
+.modulation small{color:#546365}
+.ring-hint{color:#993711}
 h1{white-space:nowrap}
 @media(max-width:600px){h1{font-size:clamp(23px,7vw,32px);letter-spacing:-1px}}
 .monitor{margin-top:12px;background:#13242a;color:#c5ded9;padding:8px 10px 10px;border-radius:7px}
@@ -50,3 +54,8 @@ h1{white-space:nowrap}
 .monitor small{font-size:11px;color:#99b9ba}
 .monitor canvas:last-child{height:92px}
 @media(max-width:600px){header{display:grid;grid-template-columns:1fr auto}header canvas{grid-row:2;grid-column:1/-1;width:100%}h1{font-size:clamp(18px,5.8vw,30px)}#power{font-size:12px}}
+#output{background:#19292d;color:#c5ded9;padding:12px 18px;border-radius:0 0 12px 12px}
+#output .monitor{margin-top:6px;display:grid;grid-template-columns:1fr 1fr;column-gap:20px}
+#output .legend{border:0;padding:0}
+#output canvas{grid-row:2;height:110px}
+@media(max-width:600px){#output .monitor{display:block}#output .legend{padding-top:8px}}

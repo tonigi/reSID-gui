@@ -15,7 +15,7 @@
 <div id="error" role="alert"></div>
 <nav>
   <select id="model" aria-label="Chip"><option>MOS 6581</option><option>MOS 8580</option></select>
-  <label>Computer keys <select id="mode"><option>Polyphonic</option><option>Layer voices</option><option>Voice 1</option><option>Voice 2</option><option>Voice 3</option></select></label>
+  <label>Computer keys <select id="mode"><option>Polyphonic</option><option>Layer voices</option><option selected>Voice 1</option><option>Voice 2</option><option>Voice 3</option></select></label>
   <button id="stop">Panic · reset overrides</button>
   <button id="toggle">Registers</button>
 </nav>
@@ -27,7 +27,8 @@
 <section id="mix">
 <select id="filter" aria-label="Filter"><option>Low pass</option><option>Band pass</option><option>High pass</option></select>
 </section>
-<footer>Each piano plays its own voice. Use A W S E D F T G Y H U J K with the selected computer keyboard mode.
+<section id="output"><strong>Final output</strong></section>
+<footer>Each piano plays its own voice. Use A W S E D F T G Y H U J K with the selected computer keyboard mode. Hold Shift to sustain notes until you release Shift.
 <br><a href="https://www.giorginolab.it/">www.giorginolab.it</a> · LLM-generated interface and bridge by OpenAI Codex · <a href="https://github.com/daglem/reSID">reSID</a> · <a href="https://github.com/tonigi/reSID-playground">Source</a> · <a href="COPYING">GPL</a></footer>
 </main>
 <script type="module" src="app.js"></script>

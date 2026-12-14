@@ -34,16 +34,16 @@ const palette = Array.from({length:256},(_,i)=>{
 });
 
 export class VoiceDisplay {
-  constructor(panel,number) {
+  constructor(panel,name) {
     const box=document.createElement('section');
     box.className='monitor';
     box.innerHTML=`
-      <label>Scope <select aria-label="Voice ${number} scope duration">
+      <label title="Choose how much time the scope shows from left to right. This does not change the sound.">Scope <select aria-label="${name} scope duration">
         <option>5 ms</option><option selected>10 ms</option><option>25 ms</option>
         <option>50 ms</option><option>200 ms</option></select></label>
-      <canvas width="640" height="144" aria-label="Voice ${number} oscilloscope"></canvas>
-      <div class="legend">Spectrogram <small>47 Hz – 24 kHz · 4.1 s</small></div>
-      <canvas width="192" height="128" aria-label="Voice ${number} spectrogram"></canvas>`;
+      <canvas width="640" height="144" aria-label="${name} oscilloscope"></canvas>
+      <div class="legend" title="Low frequencies are at the bottom. Brighter colors mean stronger frequencies. New audio appears on the right.">Spectrogram <small>47 Hz – 24 kHz · 4.1 s</small></div>
+      <canvas width="192" height="128" aria-label="${name} spectrogram"></canvas>`;
     panel.append(box);
     this.duration=box.querySelector('select');
     const [scope,spectrum]=box.querySelectorAll('canvas');

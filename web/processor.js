@@ -12,7 +12,7 @@ class SidProcessor extends AudioWorkletProcessor {
     this.out = sid.samples();
     this.model = 0;
     this.taps = sid.voice_samples();
-    this.block = new Float32Array(3*1024);
+    this.block = new Float32Array(4*1024);
     this.used = 0;
     this.starts = [-1,-1,-1];
     this.keys = [0,0,0];
@@ -46,11 +46,12 @@ class SidProcessor extends AudioWorkletProcessor {
         const start = this.taps + 4*(i*2048+offset);
         this.block.set(new Float32Array(sid.memory.buffer,start,count),1024*i+this.used);
       }
+      this.block.set(channel.subarray(offset,offset+count),3072+this.used);
       offset += count;
       this.used += count;
       if (this.used===1024) {
         const values = [25,26,27,28].map(i=>sid.read_register(i));
-        this.port.postMessage({values,samples:channel,block:this.block,starts:this.starts});
+        this.port.postMessage({values,block:this.block,starts:this.starts});
         this.used = 0;
         this.starts.fill(-1);
       }

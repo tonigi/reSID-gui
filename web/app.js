@@ -28,7 +28,7 @@ $('mode').parentElement.title = 'Polyphonic assigns each note to a free enabled 
 $('stop').title = 'Release all keys and clear all register overrides.';
 $('toggle').title = 'Show or hide the SID register values and hexadecimal overrides.';
 $('clear').title = 'Return every overridden byte to the synth controls.';
-$('filter').title = 'Low pass keeps frequencies below cutoff, band pass keeps those near it, and high pass keeps those above it. Enable Send to filter on a voice first.';
+const lp = $('lp'), bp = $('bp'), hp = $('hp'), mute3 = $('mute3');
 
 function slider(panel, name, max, initial, min=0) {
   const row = add(panel, 'label', name, 'row');
@@ -161,7 +161,9 @@ function update() {
     regs.push(freq&255,freq>>8,v.width()&255,v.width()>>8,control,a*16+d,s*16+r);
     if (v.route.checked) routes |= 1<<i;
   });
-  regs.push(cutoff()&7, cutoff()>>3, resonance()*16+routes, (16<<$('filter').selectedIndex)+volume());
+  const mode = (lp.checked ? 0x10 : 0) | (bp.checked ? 0x20 : 0)
+    | (hp.checked ? 0x40 : 0) | (mute3.checked ? 0x80 : 0);
+  regs.push(cutoff()&7, cutoff()>>3, resonance()*16+routes, mode | volume());
   fields.forEach((field,i)=>{
     if (overrides.has(i)) regs[i] = overrides.get(i);
     else field.value = hex(regs[i]);

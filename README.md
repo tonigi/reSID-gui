@@ -44,6 +44,11 @@ voice 1 drives voice 2, and voice 2 drives voice 3. For Ring Mod, select
 Triangle on the receiving voice and adjust the source voice’s semitones.
 For Sync, hold a note and sweep the receiving voice’s semitones.
 
+Enable **Send to filter** on a voice, then mix low-pass (LP), band-pass
+(BP) and high-pass (HP) outputs in any combination. Clearing all three
+silences routed voices. **Mute dry Voice 3** silences Voice 3 only when
+it bypasses the filter, so it can still modulate Voice 1.
+
 Each voice has a scope and a scrolling spectrogram above its piano. Both
 capture the oscillator after its envelope and before the shared filter.
 A key press or rising gate restarts the display. The scope follows rising

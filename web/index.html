@@ -25,7 +25,13 @@
 </section>
 <section id="voices"></section>
 <section id="mix">
-<select id="filter" aria-label="Filter"><option>Low pass</option><option>Band pass</option><option>High pass</option></select>
+  <div id="filter" role="group" aria-label="Filter outputs and voice 3 mute">
+    <strong>Filter</strong>
+    <label title="Low pass adds frequencies below cutoff. Enable Send to filter on a voice first."><input type="checkbox" id="lp" checked> LP</label>
+    <label title="Band pass adds frequencies near cutoff. Combine with LP or HP to mix their outputs."><input type="checkbox" id="bp"> BP</label>
+    <label title="High pass adds frequencies above cutoff. Combine with LP for a notch-like response."><input type="checkbox" id="hp"> HP</label>
+    <label title="Silence Voice 3 only when it bypasses the filter. It can still drive Ring Mod and Sync on Voice 1."><input type="checkbox" id="mute3"> Mute dry Voice 3</label>
+  </div>
 </section>
 <section id="output"><strong>Final output</strong></section>
 <footer>Each piano plays its own voice. Use A W S E D F T G Y H U J K with the selected computer keyboard mode. Hold Shift to sustain notes until you release Shift.

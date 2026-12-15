@@ -39,6 +39,14 @@ same. In **Broken chain**, raise V2 from 110 to 330 Hz and watch V3’s reset
 count. The plot models 12 ms from zero phase each time. The audio uses
 the running reSID chip. Stop the trio to restore your voice settings.
 
+In **Phase portrait**, pick **Unison** to draw a diagonal. Raise V2 by
+1 Hz and choose a long trail to watch the line drift across the square.
+Opposite edges meet when a phase wraps. Orange dots mark forced resets.
+Switch to **Waveform** and toggle Ring Mod to see the triangle flips.
+Colour the path by the third voice’s phase to see where it is in its cycle
+when the other two meet. This independent model follows the trio at ⅛
+speed, including while silent, before register overrides and envelopes.
+
 [Play reSID-playground](https://tonigi.github.io/reSID-playground/). GitHub Actions builds and tests the synth on pushes to main and deploys a self-contained HTML file to GitHub Pages.
 
 To build and serve locally from the repository root

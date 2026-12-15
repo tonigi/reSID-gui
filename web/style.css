@@ -102,3 +102,10 @@ h1{white-space:nowrap}
 .link button[aria-pressed=true]{background:#8ee3bf;color:#142327;border-color:transparent}
 .link button:last-child[aria-pressed=true]{background:#ff956b}
 .link button:hover{outline:2px solid white}
+
+#portrait{border-top:1px solid #c1c2bb;margin-top:16px;padding:14px 0 4px}
+#xy{display:block;width:100%;height:auto;max-width:400px;margin:auto;background:#142327;border-radius:8px}
+#portrait .trio{gap:6px;justify-content:space-between}
+#portrait select,#freeze{padding:7px}
+#third{color:#275e59}
+#tint:checked + #third{background:linear-gradient(90deg,#8ee3bf,#93baff,#f6a8dd);color:#142327;padding:2px 6px;border-radius:4px}

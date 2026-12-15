@@ -581,28 +581,163 @@ $('loop').onchange = ()=>{ if (player) player.source.loop = $('loop').checked; }
 $('external').oninput = ()=>{ if (player) player.level.gain.value = gain()/100; };
 window.addEventListener('pagehide',stopExternal);
 
-// A repeatable phase-only experiment, independent of the audio thread.
+// Advance all sources before applying resets, as in reSID wave.h.
+function advance(phase,step,sync) {
+  let rising = 0, reset = 0;
+  for (let i=0;i<3;i++) {
+    const old = phase[i];
+    phase[i] = (old + step[i]) % turn;
+    if (old < turn/2 && phase[i] >= turn/2) rising |= 1<<i;
+  }
+  for (let i=0;i<3;i++) {
+    const src = (i+2)%3;
+    if (sync[i] && (rising & (1<<src)) && !(sync[src] && (rising & (1<<((src+2)%3))))) {
+      phase[i] = 0;
+      reset |= 1<<i;
+    }
+  }
+  return reset;
+}
+
+function triangle(phase,bits,i) {
+  const flip = (bits[i]&4) && phase[(i+2)%3]>=turn/2;
+  const distance = Math.abs(2*phase[i]/turn-1);
+  return flip ? distance : 1-distance;
+}
+
 function simulate(step,sync,resets,sample) {
-  const phase = [0,0,0], rising = [false,false,false];
+  const phase = [0,0,0];
   const ticks = Math.round(985248 * 0.012);
-  // Sample all edges before applying any reset (reSID wave.h, synchronize).
-  for (let t=0;t<=ticks;t++) {
-    const x = t/ticks;
-    for (let i=0;i<3;i++) {
-      const old = phase[i];
-      if (t) phase[i] = (old + step[i]) % turn;
-      rising[i] = old < turn/2 && phase[i] >= turn/2;
+  sample(phase,0);
+  for (let t=1;t<=ticks;t++) {
+    const reset = advance(phase,step,sync);
+    if (reset && resets) {
+      for (let i=0;i<3;i++) if (reset & (1<<i)) resets[i].push(t/ticks);
     }
-    for (let i=0;i<3;i++) {
-      const src = (i+2)%3;
-      if (sync[i] && rising[src] && !(sync[src] && rising[(src+2)%3])) {
-        phase[i] = 0;
-        if (resets) resets[i].push(x);
-      }
-    }
-    if (t%12===0) sample(phase,x);
+    if (t%12===0) sample(phase,t/ticks);
   }
 }
+
+// Keep a separate running model so the fixed 12 ms plots stay reproducible.
+const xy = $('xy').getContext('2d');
+const historyCanvas = document.createElement('canvas');
+historyCanvas.width = historyCanvas.height = 640;
+const ink = historyCanvas.getContext('2d');
+const counters = [0,0,0];
+let frame, previousTime, frozen = false;
+function clearPortrait() {
+  ink.clearRect(0,0,640,640);
+  const x = $('pair').selectedIndex;
+  $('third').textContent = 'V'+((x+2)%3+1);
+  $('xyGuide').textContent = $('coords').selectedIndex
+    ? 'Triangle amplitude on both axes. Ring Mod flips the receiving triangle when its source crosses half a turn or wraps.'
+    : 'One turn per axis. The right edge continues at the left, and the top continues at the bottom. Try Slow drift with a long trail.';
+  paintPortrait();
+}
+function paintPortrait() {
+  xy.clearRect(0,0,640,640);
+  xy.fillStyle = '#365157';
+  for (let i=0;i<=4;i++) {
+    xy.fillRect(60+i*135,40,1,540);
+    xy.fillRect(60,40+i*135,540,1);
+  }
+  const x = $('pair').selectedIndex;
+  const wave = $('coords').selectedIndex;
+  xy.font = '21px monospace';
+  xy.fillStyle = '#c5ded9';
+  xy.fillText('V'+(x+1)+' →',305,616);
+  xy.fillText('V'+((x+1)%3+1),14,316);
+  xy.fillText(wave ? '+1' : '1',20,48);
+  xy.fillText(wave ? '−1' : '0',20,585);
+  xy.fillText(wave ? '−1' : '0',52,616);
+  xy.fillText(wave ? '+1' : '1',585,616);
+  xy.drawImage(historyCanvas,0,0);
+}
+
+function tracePortrait(dt) {
+  const x = $('pair').selectedIndex, y = (x+1)%3, z = (x+2)%3;
+  const wave = $('coords').selectedIndex, tint = $('tint').checked;
+  const step = tuning.map(input=>Math.round(input.valueAsNumber*turn/985248));
+  const bits = modules.map((_,i)=>linkBits(i));
+  const sync = bits.map(b=>b&2);
+  const coord = i=>wave ? triangle(counters,bits,i) : counters[i]/turn;
+  const decay = [100,450,1800][$('trail').selectedIndex];
+  ink.globalCompositeOperation = 'destination-out';
+  ink.fillStyle = 'rgba(0,0,0,'+(1-Math.exp(-dt/decay))+')';
+  ink.fillRect(0,0,640,640);
+  ink.globalCompositeOperation = 'source-over';
+  ink.lineWidth = 2.5;
+  const dots = [];
+  let a = coord(x), b = coord(y), colour = -1;
+  ink.beginPath();
+  ink.moveTo(60+540*a,580-540*b);
+  let lastX = 60+540*a, lastY = 580-540*b;
+  const ticks = Math.round(dt*985248/8000);
+  for (let t=1;t<=ticks;t++) {
+    const reset = advance(counters,step,sync);
+    const forced = reset & ((1<<x)|(1<<y));
+    const nextA = coord(x), nextB = coord(y);
+    // A single SID tick moves a continuous triangle by at most twice its step.
+    const jump = forced || Math.abs(nextA-a)>2*step[x]/turn || Math.abs(nextB-b)>2*step[y]/turn;
+    a = nextA;
+    b = nextB;
+    if (!jump && t%8 && t!==ticks) continue;
+    const px = 60+540*a, py = 580-540*b;
+    const band = tint ? Math.floor(16*counters[z]/turn) : 0;
+    if (colour!==band) {
+      ink.stroke();
+      ink.beginPath();
+      ink.moveTo(lastX,lastY);
+      ink.strokeStyle = tint ? 'hsl('+(155+band*11)+' 80% 75%)' : '#8ee3bf';
+      colour = band;
+    }
+    if (jump) ink.moveTo(px,py);
+    else ink.lineTo(px,py);
+    lastX = px;
+    lastY = py;
+    if (forced) dots.push([px,py]);
+  }
+  ink.stroke();
+  ink.fillStyle = '#ff804c';
+  for (const [px,py] of dots) {
+    ink.beginPath();
+    ink.arc(px,py,6,0,2*Math.PI);
+    ink.fill();
+  }
+  paintPortrait();
+}
+function animatePortrait(time) {
+  const dt = previousTime===undefined ? 32 : time-previousTime;
+  if (dt>=30) {
+    tracePortrait(Math.min(dt,80));
+    previousTime = time;
+  }
+  frame = requestAnimationFrame(animatePortrait);
+}
+function runPortrait() {
+  cancelAnimationFrame(frame);
+  previousTime = undefined;
+  if ($('lab').open && !frozen) frame = requestAnimationFrame(animatePortrait);
+}
+$('freeze').onclick = ()=>{
+  frozen = !frozen;
+  $('freeze').textContent = frozen ? 'Resume' : 'Freeze';
+  runPortrait();
+};
+for (const id of ['pair','coords','tint']) $(id).oninput = ()=>{
+  clearPortrait();
+  if (frozen) {
+    const saved = counters.slice();
+    tracePortrait(96);
+    counters.splice(0,3,...saved);
+  }
+};
+patch.onchange = ()=>{
+  counters.fill(0);
+  clearPortrait();
+  if (frozen) tracePortrait(96);
+};
+clearPortrait();
 
 function drawTriangles() {
   const step = tuning.map(input=>Math.round(input.valueAsNumber*turn/985248));
@@ -615,9 +750,7 @@ function drawTriangles() {
   });
   simulate(step,bits.map(b=>b&2),null,(phase,u)=>{
     for (let i=0;i<3;i++) {
-      const flip = (bits[i]&4) && phase[(i+2)%3]>=turn/2;
-      const tri = Math.abs(2*phase[i]/turn-1);
-      pens[i].lineTo(240*u,4+48*(flip ? 1-tri : tri));
+      pens[i].lineTo(240*u,52-48*triangle(phase,bits,i));
     }
   });
   for (const pen of pens) {
@@ -662,6 +795,7 @@ function drawPhases(regs) {
   $('resets').value = 'Forced resets · '+resets.map((r,i)=>'V'+(i+1)+' × '+r.length).join('   ');
 }
 $('lab').ontoggle = ()=>{
+  runPortrait();
   if (!$('lab').open && playing) endTrio();
   update();
 };

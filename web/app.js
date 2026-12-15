@@ -1,6 +1,7 @@
 import {VoiceDisplay} from './display.js';
 const $ = id => document.getElementById(id);
 const letters = 'AWSEDFTGYHUJK';
+const turn = 2**24;
 const hex = n => n.toString(16).toUpperCase().padStart(2, '0');
 const add = (parent, tag, html='', cls='') => {
   const el = document.createElement(tag);
@@ -149,27 +150,169 @@ function clearOverrides() {
 }
 $('clear').onclick = clearOverrides;
 
+// The trio temporarily supplies the voice registers. Keep the editor intact.
+const patches = [
+  ['Shifting sync', [200,301,457], true,true, 'Sweep V3. Watch when V1 starts resetting V2. Repeat with Ring Mod off and listen for the same transitions.'],
+  ['Slow drift', [220,221,223], true,false, 'Let the chord drift for a few seconds. Toggle Ring Mod and watch the phase traces stay put.'],
+  ['Unison', [220,220,220], true,false, 'Nudge V2 up by 1 Hz, then bring it back. Does the same pitch give you the same tone?'],
+  ['Metallic fifth', [220,330,440], true,false, 'Compare this 2 ∶ 3 ∶ 4 chord with Bell. Listen for a pitch shared by the ringing tones.'],
+  ['Bell', [220,311,537], true,false, 'Switch Ring Mod off to hear the three pitches hiding in the clang.'],
+  ['Slow switches', [220,3,5], true,false, 'Hear only V1. V3 flips its triangle five cycles per second. Move V3 down to 1 Hz to hear each flip.'],
+  ['Broken chain', [440,110,220], false,true, 'Can V2 reach halfway before V1 resets it? Raise V2 above 220 Hz and watch the V3 reset count.']
+];
+const patch = $('patch'), audition = $('audition'), sweep = $('sweep');
+let playing = false, timer;
+for (const [title] of patches) add(patch,'option',title);
+// Index each physical link by its receiver, just like SID control bits.
+const modules = voices.map((_,i)=>{
+  const block = add($('diagram'),'div','','osc');
+  block.id = 'osc'+i;
+  add(block,'strong','V'+(i+1));
+  const trace = add(block,'canvas');
+  trace.width = 240;
+  trace.height = 56;
+  const label = add(block,'label');
+  const hz = add(label,'input');
+  Object.assign(hz,{type:'number',min:1,max:800,ariaLabel:'Voice '+(i+1)+' Hz'});
+  label.append(' Hz');
+  hz.oninput = ()=>{
+    if (i===2) stopSweep();
+    if (hz.validity.valid && hz.value) tuning[i].value = hz.value;
+    tuning[i].oninput();
+  };
+  hz.onchange = ()=>hz.value = tuning[i].value;
+  hz.onblur = hz.onchange;
+  const link = add($('diagram'),'div','','link');
+  link.id = 'link'+i;
+  const from = 'V'+((i+2)%3+1)+' → V'+(i+1);
+  function toggle(name) {
+    const button = add(link,'button',name);
+    button.ariaLabel = from+' '+name;
+    button.onclick = ()=>{
+      button.ariaPressed = String(button.ariaPressed!=='true');
+      refreshLinks();
+      update();
+    };
+    return button;
+  }
+  return {hz,trace,ring:toggle('Ring'),sync:toggle('Sync')};
+});
+function linkBits(i) {
+  const {ring,sync} = modules[i];
+  return (ring.ariaPressed==='true' ? 4 : 0) | (sync.ariaPressed==='true' ? 2 : 0);
+}
+function refreshLinks() {
+  modules.forEach((_,i)=>$('wire'+i).setAttribute('class','bits'+linkBits(i)));
+  for (const [id,bit] of [['rings',4],['syncs',2]]) {
+    const count = modules.filter((_,i)=>linkBits(i)&bit).length;
+    $(id).checked = count===3;
+    $(id).indeterminate = count>0 && count<3;
+  }
+}
+function setAllLinks(name,enabled) {
+  modules.forEach(m=>m[name].ariaPressed = String(enabled));
+  refreshLinks();
+}
+$('rings').oninput = ()=>setAllLinks('ring',$('rings').checked);
+$('syncs').oninput = ()=>setAllLinks('sync',$('syncs').checked);
+function showBlocks(show) {
+  $('diagram').hidden = $('diagramHelp').hidden = !show;
+  $('tuning').hidden = show;
+  $('blocks').ariaPressed = String(show);
+  $('sliders').ariaPressed = String(!show);
+  update();
+}
+$('blocks').onclick = ()=>showBlocks(true);
+$('sliders').onclick = ()=>showBlocks(false);
+const tuning = voices.map((_,i)=>{
+  const row = add($('tuning'),'label','V'+(i+1),'row');
+  const input = add(row,'input');
+  Object.assign(input,{type:'range',min:1,max:800});
+  const readout = add(row,'output');
+  input.oninput = ()=>{
+    readout.value = input.value+' Hz';
+    if (document.activeElement!==modules[i].hz) modules[i].hz.value = input.value;
+  };
+  return input;
+});
+function stopSweep() {
+  clearInterval(timer);
+  timer = undefined;
+  sweep.textContent = 'Sweep V3';
+}
+function selectPatch() {
+  stopSweep();
+  const [,hz,ring,sync,tip] = patches[patch.selectedIndex];
+  tuning.forEach((input,i)=>{ input.value = hz[i]; input.oninput(); });
+  setAllLinks('ring',ring);
+  setAllLinks('sync',sync);
+  $('listen').textContent = tip;
+}
+patch.oninput = selectPatch;
+selectPatch();
+function endTrio() {
+  stopSweep();
+  playing = false;
+  audition.textContent = 'Play trio';
+  audition.className = '';
+}
+function playTrio() {
+  voices.forEach(v=>setKey(v,null));
+  playing = true;
+  audition.textContent = 'Stop trio';
+  audition.className = 'on';
+  enable();
+  update();
+}
+audition.onclick = ()=>{
+  if (playing) silence();
+  else playTrio();
+};
+tuning[2].addEventListener('input',stopSweep);
+sweep.onclick = ()=>{
+  if (timer) return stopSweep();
+  if (!playing) playTrio();
+  const initial = tuning[2].valueAsNumber;
+  const direction = initial > 200 ? -1 : 1;
+  sweep.textContent = 'Pause sweep';
+  let tick = 0;
+  timer = setInterval(()=>{
+    tick++;
+    tuning[2].value = initial + direction*Math.min(tick,400-tick);
+    tuning[2].oninput();
+    update();
+    if (tick===400) stopSweep();
+  },40);
+};
+
 let node, context, starting;
 function update() {
   const regs = [];
   let routes = $('extRoute').checked ? 8 : 0;
   voices.forEach((v,i)=>{
-    const hz = 440 * 2 ** ((v.note + v.pitch() - 69)/12);
-    const freq = Math.min(65535,Math.round(hz * 2**24 / 985248));
+    const hz = playing ? tuning[i].valueAsNumber : 440 * 2 ** ((v.note + v.pitch() - 69)/12);
+    const freq = Math.min(65535,Math.round(hz * turn / 985248));
     const [a,d,s,r] = v.adsr.map(get=>get());
+    if (playing) {
+      const gate = i===0 || !$('solo').checked;
+      const ctrl = 0x10 | linkBits(i);
+      regs.push(freq&255,freq>>8,0,8,ctrl | Number(gate),0x26,0xa3);
+      return;
+    }
     const control = (16<<v.wave.selectedIndex) | (v.ring.checked ? 4 : 0)
       | (v.sync.checked ? 2 : 0) | Number(v.key!==null && v.enabled.checked);
     regs.push(freq&255,freq>>8,v.width()&255,v.width()>>8,control,a*16+d,s*16+r);
     if (v.route.checked) routes |= 1<<i;
   });
   const mode = (lp.checked ? 0x10 : 0) | (bp.checked ? 0x20 : 0)
-    | (hp.checked ? 0x40 : 0) | (mute3.checked ? 0x80 : 0);
+    | (hp.checked ? 0x40 : 0) | (!playing && mute3.checked ? 0x80 : 0);
   regs.push(cutoff()&7, cutoff()>>3, resonance()*16+routes, mode | volume());
   fields.forEach((field,i)=>{
     if (overrides.has(i)) regs[i] = overrides.get(i);
     else field.value = hex(regs[i]);
   });
   $('toggle').textContent = 'Registers'+(overrides.size?' ('+overrides.size+')':'');
+  if ($("lab").open) drawPhases(regs);
   node?.port.postMessage({regs, model:$('model').selectedIndex, keys:voices.map(v=>v.strikes)});
 }
 document.oninput = e => { if (e.target.type!=='text') update(); };
@@ -235,6 +378,7 @@ $('power').onclick = ()=>{
 };
 const shiftKeys = new Set();
 function silence() {
+  endTrio();
   voices.forEach(v=>setKey(v,null));
   update();
 }
@@ -246,6 +390,7 @@ window.onblur = ()=>{
 };
 
 function setKey(voice, key, index) {
+  if (key !== null && playing) endTrio();
   voice.sustained = false;
   voice.key = key;
   if (key !== null) {
@@ -299,7 +444,7 @@ document.onkeydown = e=>{
     shiftKeys.add(e.code);
     return;
   }
-  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.type==='text') return;
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || ['text','number'].includes(e.target.type)) return;
   const i = letters.indexOf(e.key.toUpperCase());
   if (i<0) return;
   e.preventDefault();
@@ -435,3 +580,88 @@ play.onclick = async ()=>{
 $('loop').onchange = ()=>{ if (player) player.source.loop = $('loop').checked; };
 $('external').oninput = ()=>{ if (player) player.level.gain.value = gain()/100; };
 window.addEventListener('pagehide',stopExternal);
+
+// A repeatable phase-only experiment, independent of the audio thread.
+function simulate(step,sync,resets,sample) {
+  const phase = [0,0,0], rising = [false,false,false];
+  const ticks = Math.round(985248 * 0.012);
+  // Sample all edges before applying any reset (reSID wave.h, synchronize).
+  for (let t=0;t<=ticks;t++) {
+    const x = t/ticks;
+    for (let i=0;i<3;i++) {
+      const old = phase[i];
+      if (t) phase[i] = (old + step[i]) % turn;
+      rising[i] = old < turn/2 && phase[i] >= turn/2;
+    }
+    for (let i=0;i<3;i++) {
+      const src = (i+2)%3;
+      if (sync[i] && rising[src] && !(sync[src] && rising[(src+2)%3])) {
+        phase[i] = 0;
+        if (resets) resets[i].push(x);
+      }
+    }
+    if (t%12===0) sample(phase,x);
+  }
+}
+
+function drawTriangles() {
+  const step = tuning.map(input=>Math.round(input.valueAsNumber*turn/985248));
+  const bits = modules.map((_,i)=>linkBits(i));
+  const pens = modules.map(({trace})=>{
+    const pen = trace.getContext('2d');
+    pen.clearRect(0,0,240,56);
+    pen.beginPath();
+    return pen;
+  });
+  simulate(step,bits.map(b=>b&2),null,(phase,u)=>{
+    for (let i=0;i<3;i++) {
+      const flip = (bits[i]&4) && phase[(i+2)%3]>=turn/2;
+      const tri = Math.abs(2*phase[i]/turn-1);
+      pens[i].lineTo(240*u,4+48*(flip ? 1-tri : tri));
+    }
+  });
+  for (const pen of pens) {
+    pen.lineWidth = 3;
+    pen.strokeStyle = '#8ee3bf';
+    pen.stroke();
+  }
+}
+
+function drawPhases(regs) {
+  const resets = [[],[],[]];
+  const plot = $('phases').getContext('2d');
+  const step = [0,7,14].map(i => regs[i] + 256*regs[i+1]);
+  const sync = [4,11,18].map(i => regs[i] & 2);
+  if (!$('diagram').hidden) drawTriangles();
+  plot.clearRect(0,0,900,330);
+  plot.font = '22px monospace';
+  plot.fillStyle = '#fffefa';
+  for (let ms=0; ms<=12; ms+=3) {
+    const x = 70 + 65*ms;
+    plot.fillText(ms+' ms',x-24,320);
+    plot.fillRect(x,10,1,275);
+  }
+  plot.beginPath();
+  for (let i=0;i<3;i++) {
+    plot.fillText('V'+(i+1),14,65+i*96);
+    plot.fillRect(70,49+i*96,780,1);
+  }
+  simulate(step,sync,resets,(phase,u)=>{
+    const x = 70 + 780*u;
+    for (let i=0;i<3;i++) {
+      const y = 89 + i*96 - 80*phase[i]/turn;
+      plot.moveTo(x,y);
+      plot.lineTo(x+1,y);
+    }
+  });
+  plot.strokeStyle = '#8ee3bf';
+  plot.lineWidth = 3;
+  plot.stroke();
+  plot.fillStyle = '#ff683b';
+  resets.forEach((events,i)=>events.forEach(x=>plot.fillRect(68+780*x,9+i*96,4,82)));
+  $('resets').value = 'Forced resets · '+resets.map((r,i)=>'V'+(i+1)+' × '+r.length).join('   ');
+}
+$('lab').ontoggle = ()=>{
+  if (!$('lab').open && playing) endTrio();
+  update();
+};

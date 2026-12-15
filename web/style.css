@@ -67,3 +67,38 @@ h1{white-space:nowrap}
 #external small{order:1;flex-basis:100%;color:#546365;overflow-wrap:anywhere}
 #external button:disabled{opacity:.5;cursor:default}
 #external button.on{background:#ff683b;border-color:#ff683b}
+
+#lab{background:#fffefa;padding:12px 18px;line-height:1.45}
+#lab summary{cursor:pointer;font-weight:700}
+.lesson{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:24px;margin-top:16px}
+.lesson p,.lesson li{margin:8px 0}
+.lesson ol{padding-left:22px}
+#phases{display:block;width:100%;height:auto;background:#19292d;border-radius:6px}
+#resets{display:block;margin:10px 0}
+.trio{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:10px 0}
+#patch{flex:1}
+#audition.on{background:#8ee3bf}
+#tuning output{min-width:7ch}
+
+#blocks[aria-pressed=true],#sliders[aria-pressed=true]{background:#19292d;color:white}
+#diagram{position:relative;height:340px;margin:10px 0;border-radius:8px;color:#fffefa;background:radial-gradient(#395054 1px,transparent 1px) 0 0/14px 14px,#142327}
+#diagram svg{position:absolute;width:100%;height:100%;inset:0}
+#diagram svg>path{fill:none;stroke-width:.8;stroke:#fffefa;marker-end:url(#arrow)}
+#diagram .bits0{stroke:#94a6aa;stroke-dasharray:1.5 1.5}
+#diagram .bits2{stroke:#ff956b}
+#diagram .bits4{stroke:#8ee3bf}
+.osc,.link{position:absolute;transform:translate(-50%,-50%);text-align:center}
+.osc{width:33%;height:108px;padding:5px;border:1px solid #769297;border-radius:6px;background:#23383d;font:13px monospace}
+.osc canvas{display:block;width:100%;height:42px;margin:3px 0;background:#142327}
+.osc input{width:68%;max-width:76px;padding:4px 0;border:0;border-radius:3px;font:600 15px monospace;text-align:center}
+#osc0{left:50%;top:18%}
+#osc1{left:82%;top:81%}
+#osc2{left:18%;top:81%}
+.link{display:grid;gap:3px;background:#142327;border-radius:6px;padding:3px}
+#link0{left:18%;top:42%}
+#link1{left:82%;top:42%}
+#link2{left:50%;top:81%}
+.link button{padding:6px 12px;font-size:13px;background:#23383d;color:#cedada;border-color:#769297}
+.link button[aria-pressed=true]{background:#8ee3bf;color:#142327;border-color:transparent}
+.link button:last-child[aria-pressed=true]{background:#ff956b}
+.link button:hover{outline:2px solid white}

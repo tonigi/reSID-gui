@@ -19,6 +19,66 @@
   <button id="stop">Panic · reset overrides</button>
   <button id="toggle">Registers</button>
 </nav>
+<details id="lab">
+  <summary>Dynamical systems lab · Three oscillators in a loop</summary>
+  <div class="lesson">
+    <div>
+      <strong>Triangle trio</strong>
+      <div class="trio">
+        <select id="patch" aria-label="Triangle trio experiment"></select>
+        <button id="audition">Play trio</button>
+      </div>
+      <p id="listen"></p>
+      <div class="trio">
+        <strong>Patch view</strong>
+        <button id="blocks" aria-pressed="true">Blocks</button>
+        <button id="sliders" aria-pressed="false">Sliders</button>
+      </div>
+      <div id="diagram">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <marker id="arrow" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto">
+              <path d="M0 0 5 2.5 0 5Z" fill="#fffefa"/>
+            </marker>
+          </defs>
+          <path id="wire0" d="M18 65 V18 H33"/>
+          <path id="wire1" d="M67 18 H82 V65"/>
+          <path id="wire2" d="M67 81 H33"/>
+        </svg>
+      </div>
+      <small id="diagramHelp">Follow the arrows. Each switch acts on the next oscillator. Traces preview the patch before register overrides and predict 12 ms of triangle output before the envelope, starting at zero phase.</small>
+      <div id="tuning" hidden></div>
+      <div class="trio">
+        <label><input id="rings" type="checkbox"> Ring Mod × 3</label>
+        <label><input id="syncs" type="checkbox"> Sync × 3</label>
+        <label><input id="solo" type="checkbox"> Hear only V1</label>
+        <button id="sweep">Sweep V3</button>
+      </div>
+      <p><small>Play to borrow all three voices. Frequencies are targets in Hz. Register overrides still apply. Stop or play a piano key to return to the synth.</small></p>
+      <details>
+      <summary>What can a silent oscillator do?</summary>
+      <p>Start with a fresh page. Select Triangle on Voice 1 and set its Semitones to +7. Play only Voice 1’s first C. Voice 3 stays silent but its phase keeps advancing.</p>
+      <ol>
+        <li>Turn on Ring Mod on Voice 1. Compare the sound and spectrum with the phase traces. Which changed?</li>
+        <li>Switch Ring Mod off and Sync on. Find the first reset of Voice 1. Where is Voice 3 in its cycle? Try both switches together.</li>
+        <li>Set Voice 2 to +12 semitones. Enable Sync on Voices 2 and 3 as well. Predict whether changing silent Voice 2 can now affect Voice 1. Sweep Voice 2 down to −12, then repeat with Sync off on Voice 3.</li>
+      </ol>
+      </details>
+    </div>
+    <div>
+      <strong>Phase model · 1 → 2 → 3 → 1</strong>
+      <p>Each row climbs from 0 to one turn. Orange marks a forced reset. The model starts all phases at zero and uses your current frequency and Sync registers. The running chip can start elsewhere.</p>
+      <canvas id="phases" width="900" height="330" aria-label="Predicted oscillator phases over 12 milliseconds"></canvas>
+      <output id="resets"></output>
+      <details>
+        <summary>Explain the experiment</summary>
+        <p>The state is three phase counters. Each chip tick adds the voice’s frequency word to its counter, wrapping at 2²⁴. Ring Mod flips the triangle according to the source’s high bit. It changes the output while leaving the counters alone.</p>
+        <p>Sync changes the state. When the source crosses half a turn, the receiving counter jumps to zero. A source that is itself being synced on that tick skips sending its reset.</p>
+        <p>With all three Sync links active, Voice 2 can reset 3 before 3 reaches halfway. That can prevent 3 from resetting 1. Breaking 2 → 3 removes that route. A wired loop can have a quiet link, so check the reset counts.</p>
+      </details>
+    </div>
+  </div>
+</details>
 <section id="editor" hidden>
   <p>Check a byte to override its value in hex. Control overrides include gate. <button id="clear">Clear overrides</button></p>
   <div id="bytes"></div>

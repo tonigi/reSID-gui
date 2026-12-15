@@ -22,6 +22,23 @@ on modern computers.
 
 ## Browser version
 
+Open **Dynamical systems lab** in the browser synth to experiment with the
+three oscillators. Compare the phase plots with the audio spectrum, then
+close the Sync loop and test how a silent voice can change a sounding one.
+
+The **Blocks** view follows the SID’s fixed loop V1 → V2 → V3 → V1.
+Edit Hz inside a block. Click **Ring** on an arrow to flip the receiving
+triangle according to the source phase, or **Sync** to reset its phase.
+A dashed line means both switches are off. Switch to **Sliders** to tune
+the same patch. The small traces preview the trio before register overrides.
+
+In **Triangle trio**, play **Shifting sync** and click **Sweep V3**. The
+third oscillator slides from 457 to 257 Hz and back. Try the same sweep
+with Ring Mod off. The sound changes while the predicted resets stay the
+same. In **Broken chain**, raise V2 from 110 to 330 Hz and watch V3’s reset
+count. The plot models 12 ms from zero phase each time. The audio uses
+the running reSID chip. Stop the trio to restore your voice settings.
+
 [Play reSID-playground](https://tonigi.github.io/reSID-playground/). GitHub Actions builds and tests the synth on pushes to main and deploys a self-contained HTML file to GitHub Pages.
 
 To build and serve locally from the repository root

@@ -312,7 +312,7 @@ function update() {
     else field.value = hex(regs[i]);
   });
   $('toggle').textContent = 'Registers'+(overrides.size?' ('+overrides.size+')':'');
-  if ($("lab").open) drawPhases(regs);
+  if (!$('lab').hidden) drawPhases(regs);
   node?.port.postMessage({regs, model:$('model').selectedIndex, keys:voices.map(v=>v.strikes)});
 }
 document.oninput = e => { if (e.target.type!=='text') update(); };
@@ -717,7 +717,7 @@ function animatePortrait(time) {
 function runPortrait() {
   cancelAnimationFrame(frame);
   previousTime = undefined;
-  if ($('lab').open && !frozen) frame = requestAnimationFrame(animatePortrait);
+  if (!$('lab').hidden && !frozen) frame = requestAnimationFrame(animatePortrait);
 }
 $('freeze').onclick = ()=>{
   frozen = !frozen;
@@ -794,8 +794,27 @@ function drawPhases(regs) {
   resets.forEach((events,i)=>events.forEach(x=>plot.fillRect(68+780*x,9+i*96,4,82)));
   $('resets').value = 'Forced resets · '+resets.map((r,i)=>'V'+(i+1)+' × '+r.length).join('   ');
 }
-$('lab').ontoggle = ()=>{
+const tabs = [$('synthTab'),$('labTab')];
+function selectTab(selected) {
+  for (const tab of tabs) {
+    const active = tab===selected;
+    tab.setAttribute('aria-selected',String(active));
+    tab.tabIndex = active ? 0 : -1;
+    $(tab.getAttribute('aria-controls')).hidden = !active;
+  }
+  selected.focus();
+  if ($('lab').hidden && playing) endTrio();
   runPortrait();
-  if (!$('lab').open && playing) endTrio();
   update();
-};
+}
+for (const tab of tabs) {
+  tab.onclick = ()=>selectTab(tab);
+  tab.onkeydown = event=>{
+    const key = event.key;
+    if (!['ArrowLeft','ArrowRight','Home','End'].includes(key)) return;
+    event.preventDefault();
+    if (key==='Home') selectTab(tabs[0]);
+    else if (key==='End') selectTab(tabs[1]);
+    else selectTab(tabs[1-tabs.indexOf(tab)]);
+  };
+}

@@ -22,7 +22,7 @@ on modern computers.
 
 ## Browser version
 
-Open **Dynamical systems lab** in the browser synth to experiment with the
+Select the **Dynamical systems lab** tab to experiment with the
 three oscillators. Compare the phase plots with the audio spectrum, then
 close the Sync loop and test how a silent voice can change a sounding one.
 
@@ -37,7 +37,7 @@ third oscillator slides from 457 to 257 Hz and back. Try the same sweep
 with Ring Mod off. The sound changes while the predicted resets stay the
 same. In **Broken chain**, raise V2 from 110 to 330 Hz and watch V3’s reset
 count. The plot models 12 ms from zero phase each time. The audio uses
-the running reSID chip. Stop the trio to restore your voice settings.
+the running reSID chip. Stop the trio or switch to **Synth** to restore your voice settings.
 
 In **Phase portrait**, pick **Unison** to draw a diagonal. Raise V2 by
 1 Hz and choose a long trail to watch the line drift across the square.

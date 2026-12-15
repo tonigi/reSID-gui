@@ -19,8 +19,18 @@
   <button id="stop">Panic · reset overrides</button>
   <button id="toggle">Registers</button>
 </nav>
-<details id="lab">
-  <summary>Dynamical systems lab · Three oscillators in a loop</summary>
+<section id="editor" hidden>
+  <p>Check a byte to override its value in hex. Control overrides include gate. <button id="clear">Clear overrides</button></p>
+  <div id="bytes"></div>
+</section>
+<div class="tabs" role="tablist" aria-label="Workspace">
+  <button role="tab" id="synthTab" aria-controls="synth" aria-selected="true">Synth</button>
+  <button role="tab" id="labTab" aria-controls="lab" aria-selected="false" tabindex="-1">Dynamical systems lab</button>
+</div>
+<section id="synth" role="tabpanel" aria-labelledby="synthTab">
+  <section id="voices"></section>
+</section>
+<section id="lab" role="tabpanel" aria-labelledby="labTab" hidden>
   <div class="lesson">
     <div>
       <strong>Triangle trio</strong>
@@ -57,7 +67,7 @@
       <p><small>Play to borrow all three voices. Frequencies are targets in Hz. Register overrides still apply. Stop or play a piano key to return to the synth.</small></p>
       <details>
       <summary>What can a silent oscillator do?</summary>
-      <p>Start with a fresh page. Select Triangle on Voice 1 and set its Semitones to +7. Play only Voice 1’s first C. Voice 3 stays silent but its phase keeps advancing.</p>
+      <p>Stop the trio. In Synth, select Triangle on Voice 1 and set its Semitones to +7. Return here and hold A to play Voice 1’s first C. Switch back to Synth to adjust each setting. Voice 3 stays silent but its phase keeps advancing.</p>
       <ol>
         <li>Turn on Ring Mod on Voice 1. Compare the sound and spectrum with the phase traces. Which changed?</li>
         <li>Switch Ring Mod off and Sync on. Find the first reset of Voice 1. Where is Voice 3 in its cycle? Try both switches together.</li>
@@ -99,12 +109,7 @@
       </details>
     </div>
   </div>
-</details>
-<section id="editor" hidden>
-  <p>Check a byte to override its value in hex. Control overrides include gate. <button id="clear">Clear overrides</button></p>
-  <div id="bytes"></div>
 </section>
-<section id="voices"></section>
 <section id="external">
   <strong>External input</strong>
   <button id="record" title="Record the microphone locally. Stop to prepare the clip for playback.">Record</button>
